@@ -12,6 +12,29 @@
 - マネーフォワードクラウドの仕訳データ形式でCSV出力
 - 複式仕訳に対応（長期借入金、支払利息）
 
+## 画像解析の方法
+
+このツールは2つの画像解析アプローチをサポートしています：
+
+### 1. Claude Code による直接解析（推奨）
+
+Claude Code (claude.ai/code) は画像を直接読み取り、表データを高精度で理解できます。特に表形式の償還予定表から複数月のデータを抽出する場合に有効です。
+
+**使用方法：**
+1. Claude Codeに画像をアップロード
+2. Claudeが画像から表データを直接読み取り、値を抽出
+3. 抽出したデータを基にPythonスクリプトを自動生成
+4. スクリプトを実行してCSVを生成
+
+**メリット：**
+- 表形式の文書でも高精度でデータを抽出
+- 複数月のデータを一括処理可能
+- OCRの精度問題を回避
+
+### 2. Tesseract OCR（自動処理）
+
+単純なレイアウトの支払明細に対しては、Tesseract OCRによる自動抽出も利用可能です。ただし、表形式の文書では列の区別が困難で精度が低い場合があります。
+
 ## 必要要件
 
 ### システム要件
@@ -42,18 +65,25 @@ pip install -r requirements.txt
 
 ## 使い方
 
-### 基本的な使い方
+### 1. 手動入力モード（推奨）
+
+画像のOCRが不正確な場合や、値が既知の場合に使用：
 
 ```bash
-python main.py <画像ファイルパス>
+python main.py --manual \
+  --date YYYY/MM/DD \
+  --principal <元金> \
+  --interest <利息> \
+  --loan-name "ローン名" \
+  --output output.csv
 ```
 
 例:
 ```bash
-python main.py sample_images/loan_statement.jpg
+python main.py --manual --date 2025/11/15 --principal 180000 --interest 15000 --loan-name "住宅ローン"
 ```
 
-### オプション
+### 2. OCR自動抽出モード
 
 ```bash
 python main.py <画像ファイルパス> [オプション]
@@ -65,8 +95,23 @@ python main.py <画像ファイルパス> [オプション]
 
 例:
 ```bash
+python main.py sample_images/loan_statement.jpg
 python main.py statement.jpg --output 2024_01_payment.csv --loan-name "住宅ローン"
 ```
+
+### 3. 複数月データの一括生成（Claude Code）
+
+償還予定表から複数月のデータを抽出する場合：
+
+1. Claude Codeで画像を読み込み、表データを解析
+2. Claudeが抽出したデータでPythonスクリプトを生成（例：`extract_2025_data.py`）
+3. スクリプトを実行してCSVを生成
+
+```bash
+python extract_2025_data.py
+```
+
+詳細は `CLAUDE.md` を参照してください。
 
 ## 出力形式
 
@@ -130,11 +175,18 @@ AMOUNT_PATTERNS = {
 - 画像の解像度を上げる（300dpi以上推奨）
 - 画像のコントラストを調整する
 - スキャン時のノイズを減らす
+- **推奨**: 表形式の文書の場合は、Claude Codeによる直接解析または手動入力モード（`--manual`）を使用
 
 ### 金額や日付が抽出できない
 
 - `config.py`のパターンを支払明細の形式に合わせて調整
 - 抽出されたテキストを確認（実行時に表示されます）
+- **推奨**: 手動入力モード（`--manual`）を使用
+
+### 複数月のデータを一括処理したい
+
+- Claude Code (claude.ai/code) を使用して画像から直接データを抽出
+- 詳細は `CLAUDE.md` を参照
 
 ### Tesseractが見つからない
 
